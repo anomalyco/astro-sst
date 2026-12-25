@@ -6,7 +6,8 @@ import type {
   Callback,
   Context,
 } from "aws-lambda";
-import { NodeApp, applyPolyfills } from "astro/app/node";
+import { NodeApp } from "astro/app/node";
+import * as astroNode from "astro/app/node";
 import type { IntegrationConfig } from "./lib/build-meta";
 import { InternalEvent, convertFrom, convertTo } from "./lib/event-mapper.js";
 import { debug } from "./lib/logger.js";
@@ -19,7 +20,11 @@ type RequestHandler = (
   callback?: Callback
 ) => void | Promise<void>;
 
-applyPolyfills();
+// Astro 6 removed `applyPolyfills` from `astro/app/node`; Node 20+ ships the
+// globals it used to add. A named import of it fails the build on Astro 6 and
+// 7, so call it only where it still exists.
+const applyPolyfills: unknown = Reflect.get(astroNode, "applyPolyfills");
+if (typeof applyPolyfills === "function") applyPolyfills();
 
 declare global {
   const awslambda: {
